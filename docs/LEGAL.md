@@ -68,25 +68,17 @@ PLAN.md explains why hybrid is also of limited technical use.
 
 ## Licensing
 
-No license has been chosen. Until one is, nothing in this repository is licensed for reuse and no code contributions will be accepted.
+Original code and documentation in this project are licensed **LGPL-3.0-or-later**. The LGPL text is in `COPYING.LESSER`; it incorporates the GPL, in `COPYING`.
 
-**Facts that constrain the choice**
+**Why LGPL and not GPL.** Proprietary applications are loaded against these libraries at run time; that is the project's purpose. What the GPL adds over the LGPL is reach into programs that link the libraries. Here that reach either does not apply, and so adds nothing, or does apply, and so creates a problem for anyone distributing the layer alongside an application. The LGPL still requires changes to the layer itself to be published. Wine uses the LGPL for the same reason.
 
-- Proprietary applications will be loaded against these libraries at run time. That is the project's purpose.
-- An Objective-C runtime with Apple's ABI is required. If Apple's is ported, an APSL 2.0 component sits in every process. The FSF considers APSL 2.0 incompatible with the GPL.
-- The Swift runtime and libdispatch are Apache-2.0. That is compatible with version 3 of the GPL and LGPL, and not with version 2.
-- GNUstep's libraries are LGPL and Cocotron is MIT. Both can be drawn on under any option below.
-- Darling is GPLv3. A file taken from Darling stays GPLv3, and so does any library it is compiled into. Under an LGPL or MPL project license that would create GPLv3 islands, so reuse from Darling is cheap only under the GPLv3 options.
+**Why version 3.** The Swift runtime and libdispatch are Apache-2.0, which is compatible with version 3 of the GPL family and not version 2.
 
-**Options**
+**Imported components keep their own licenses**, recorded per component:
 
-1. **GPL-3.0-or-later, plain.** Strongest copyleft. Its extra reach over the LGPL is into programs that link the libraries, which here means the proprietary apps and the APSL runtime. Either that reach does not apply (the apps were written against Apple's interfaces, and users combine them privately), in which case it adds nothing, or it does, in which case anyone distributing the layer together with an app, or with an APSL runtime, has a problem. It gains nothing and leaves a permanent doubt.
-2. **GPL-3.0-or-later with a written linking exception** covering applications that use the layer through macOS-compatible interfaces and covering APSL-licensed components. Workable, and keeps the GPL name. The exception has to be drafted carefully, by counsel, and custom exceptions are read with suspicion by distributors.
-3. **LGPL-3.0-or-later.** This is GPLv3 plus a standard, well-understood exception for programs that use the library. Changes to the layer itself must still be published, which is the protection that matters. Wine moved to the LGPL for this reason: to stop closed forks without restricting the applications it runs.
-
-MPL-2.0 would also work and is simpler to comply with, but its copyleft is per file, so a closed fork could add proprietary files alongside.
-
-**Recommendation:** LGPL-3.0-or-later for original code, with per-component licenses recorded for everything imported. If full GPL is preferred, use option 2, not option 1.
+- Apache-2.0 (Swift, libdispatch), MIT (Cocotron), and LGPL (GNUstep) code can be used.
+- APSL 2.0 code (Apple's Objective-C runtime, dyld) is considered GPL-incompatible by the FSF. It must stay a separate library with its license intact, never mixed into LGPL files. Whether an LGPL framework may link against an APSL runtime in the same process is believed fine, since the framework merely uses that library, but it is a question for counsel before one is adopted.
+- GPLv3 code (Darling) makes any library it is compiled into GPLv3, which reintroduces the problem the LGPL choice avoids. Do not import it into a library that applications link.
 
 ## Contributor certification
 

@@ -8,7 +8,7 @@ Planning draft. Scope summary lives in the [README](../README.md); this document
 
 These are fixed. Everything else in this plan follows from them.
 
-1. **No kernel emulation.** No kernel module, no syscall interception, no server process standing in for XNU, no XNU code. Translation happens in process, at the library boundary. This is possible because macOS applications reach the kernel only through libSystem: Apple supports neither static linking nor a stable syscall ABI.
+1. **Translate, do not emulate the kernel.** Nothing virtualizes or imitates XNU: no XNU code, no kernel module, no syscall interception, no process that plays the role of the kernel. Darwin and Mach interfaces are translated in user space onto host facilities. This is possible because macOS applications reach the kernel only through libSystem: Apple supports neither static linking nor a stable syscall ABI. A Mach translation layer is part of the design (section 4).
 2. **POSIX is the target; Linux is the first port.** Code is written against POSIX plus a small, explicit host-port layer. Anything Linux-specific lives in that layer and nowhere else.
 3. **Swift is first-class.** Swift binaries are a Phase 1 target, not a later addition, and SwiftUI is on the roadmap as its own track.
 4. **Independent of Darling.** Cairn Layer does not build on Darling's architecture or follow its direction. Darling is prior art to learn from and, file by file, a possible source of code where that code is useful and its license fits. The same goes for every other project in section 3.
@@ -35,7 +35,7 @@ Phase 0 has to produce evidence for points 1 to 3 before framework code is writt
 
 To be surveyed in Phase 0 for lessons and for reusable code. None of these sets Cairn Layer's direction.
 
-- **Darling.** Mach-O loading and Apple's open-source system libraries on Linux, with a userspace server emulating XNU. That architecture is excluded by design rule 1. Our understanding is that Darling's earliest versions used in-process libc translation, the approach chosen here, and moved away from it. Phase 0 must find out why, because those reasons are the best available list of what will go wrong.
+- **Darling.** Mach-O loading and Apple's open-source system libraries on Linux, with a userspace server that reimplements XNU's interfaces wholesale. That is the kernel imitation rule 1 excludes. Our understanding is that Darling's earliest versions translated at the libSystem boundary, as chosen here, and moved away from it. Phase 0 must find out why, because those reasons are the best available list of what will go wrong.
 - **maloader.** A small in-process Mach-O loader for Linux that maps libSystem calls onto the host libc. Closest existing match to rule 1.
 - **GNUstep, Cocotron.** Source-level reimplementations of Foundation and AppKit. Not binary compatible with Apple's Objective-C ABI as they stand.
 - **Open-source Swift.** The Swift runtime and standard library, libdispatch, swift-foundation, and swift-corelibs-foundation (which includes a CoreFoundation that already runs on Linux without Mach).
@@ -44,15 +44,31 @@ To be surveyed in Phase 0 for lessons and for reusable code. None of these sets 
 
 ---
 
-## 4. What rule 1 costs
+## 4. Mach translation, and where the line is
 
-Choosing library-boundary translation over kernel emulation is a real trade, not a free simplification.
+Mach cannot be avoided. Apple's frameworks and many apps use Mach ports and messages for run loops, XPC, service lookup, and their own IPC. Cairn Layer provides the Mach API and implements it by translation.
 
-- **Mach is everywhere underneath.** Apple's frameworks use Mach ports for run loops, XPC, and service lookup. Because Cairn Layer reimplements those frameworks, it chooses their internals, and builds them on host primitives instead. But it means Apple's own open-source components that assume Mach need porting, not just compiling.
-- **Apps that use Mach directly are limited.** A process-local subset is feasible: time, virtual memory, task and thread info, semaphores, ports used as local handles. Raw Mach messaging between processes is not provided. Chromium-based apps (including Electron) depend on it and are out of scope as a result. Crash reporters that install Mach exception handlers must get a clean error so they fall back to signals.
-- **Every Darwin type crossing libSystem is translated by hand.** `struct stat`, `dirent`, socket addresses, errno values, signal numbers, flag constants, and more differ from the host's. Each is a place for subtle bugs.
-- **Debuggers and process-inspection tools** are out.
-- **Hybrid mode is mostly ruled out technically** (section 9).
+**What the layer does**
+
+- Local calls map directly: time, virtual memory, semaphores, task and thread information about the calling process.
+- Ports and messages are implemented in user space over host IPC (sockets, descriptor passing, shared memory). Port rights can be sent between cooperating processes.
+- Service lookup (the bootstrap role) is handled by a small per-session broker. The broker introduces processes to each other and tracks names. It is an IPC service, not a kernel.
+
+**What keeps it from becoming a fake kernel**
+
+A complete Mach implementation with a central broker drifts toward exactly what rule 1 forbids. These limits hold the line:
+
+- The broker owns no process, thread, or memory state. It never schedules, maps memory, or delivers signals.
+- No process gets control of another through Mach. Task and thread ports for other processes are not provided.
+- Semantics are implemented to the extent applications observe them, not to match XNU's internals.
+
+**What this still costs**
+
+- Mach IPC semantics (right types, dead-name and no-senders notifications, port sets, out-of-line memory) are intricate. Getting them right over host IPC is a major piece of work and a major source of subtle bugs. It needs a design document before code.
+- Apple's open-source components that assume Mach will run against the translation layer, so its fidelity bounds theirs.
+- Every Darwin type crossing libSystem is translated by hand: `struct stat`, `dirent`, socket addresses, errno values, signal numbers, flag constants.
+- Debuggers and process-inspection tools are out.
+- Chromium-based apps, including Electron, are no longer excluded outright, but they are among the heaviest Mach users and also need GPU surface sharing. Treat them as late and hard.
 
 ---
 
@@ -96,7 +112,7 @@ Which of these matter most is an empirical question for the Phase 0 census.
 
 1. **Loader.** An ordinary host executable that maps Mach-O images, applies fixups, sets up thread-local storage, and registers Objective-C and Swift metadata. Provides the dyld API. Port Apple's dyld or write a new one: open decision.
 2. **libSystem.** Implemented on the host's POSIX libc, translating Darwin's types and constants. Non-POSIX needs (thread register setup, kqueue, low-level waiting) go through the host-port layer.
-3. **Mach subset.** In process only, as described in section 4.
+3. **Mach translation layer.** Ports, messages, and local Mach calls over host IPC, with a per-session broker for service lookup (section 4).
 4. **Language runtimes.** Objective-C runtime with Apple's ABI; Swift runtime, standard library, and concurrency; libdispatch.
 5. **Foundation.** CoreFoundation, Objective-C Foundation, Swift Foundation and the bridging between them.
 6. **Services, by API and not by daemon.** XPC over host IPC with helpers spawned directly. Preferences as files. Pasteboard mapped to the host clipboard. LaunchServices mapped to host desktop conventions. Keychain mapped to the host secret store.
@@ -126,7 +142,7 @@ The suite doubles as the project's clean-room record.
 
 Hybrid means loading Apple's own framework binaries from a macOS installation the user supplies. It is neither planned nor ruled out. Two things limit it:
 
-- **Technical.** Apple's frameworks talk Mach to system daemons. Under rule 1 there is nothing on the other end. Only libraries with few system dependencies could plausibly be loaded, which makes hybrid a narrow tool, not a shortcut past AppKit or SwiftUI.
+- **Technical.** Apple's frameworks expect Apple's system daemons and kernel services behind their Mach calls. The translation layer carries messages; it does not supply those peers. Only libraries with few system dependencies could plausibly be loaded, which makes hybrid a narrow tool, not a shortcut past AppKit or SwiftUI.
 - **Legal.** See LEGAL.md. The defensible case is narrow and needs counsel.
 
 It will not be designed for until both a concrete use and a legal opinion exist.
@@ -141,15 +157,15 @@ Phases end on exit criteria, not dates.
 
 No framework code. Exit when all of these exist:
 
-- **License chosen** and a LICENSE file committed.
 - **Legal questions in section 11 answered**, with input from counsel or a software freedom organization.
 - **Prior-art survey** of the projects in section 3: what went wrong for in-process translation before, and which code is reusable under which license.
 - **App census.** At least 30 Mac-only, non-App Store apps. For each: linked frameworks, imported symbols, UI stack (Objective-C AppKit, Swift with AppKit, SwiftUI, Catalyst, Electron, other), and direct Mach usage. Output: 3 to 5 milestone apps and a ranked list of frameworks and symbols.
 - **Loader spike.** A C "hello world" Mach-O built by Apple's toolchain runs on Linux through a throwaway loader and libSystem shim, with no kernel component.
+- **Mach translation design document**, covering port rights across processes, the broker's responsibilities, and the limits in section 4.
 - **Toolchain spike.** The open-source Swift runtime built for the Darwin ABI on Linux, or a written account of why it cannot be.
 - **Reference environment pinned** to an exact 26.x, with one conformance test running on real macOS in CI.
 
-**Rescope trigger:** if the census shows most of the catalog depends on cross-process Mach, WebKit, or Metal, rewrite this plan before continuing.
+**Rescope trigger:** if the census shows most of the catalog depends on WebKit or Metal, rewrite this plan before continuing.
 
 ### Phase 1: Command-line programs, Objective-C and Swift
 
@@ -171,9 +187,9 @@ SwiftUI depth, wider app coverage, performance, packaging, a second host port.
 
 ## 11. Open decisions
 
-1. **License.** Recommendation and reasoning in LEGAL.md.
-2. **Status of SDK headers and Swift interface files as sources.**
-3. **How private API behavior may be learned.**
+1. **Status of SDK headers and Swift interface files as sources.**
+2. **How private API behavior may be learned.**
+3. **Mach translation design:** transport, broker scope, how far semantics go.
 4. **Objective-C runtime:** port Apple's (APSL) or write one.
 5. **Loader:** port Apple's dyld (APSL) or write one.
 6. **Hybrid mode:** whether a legally sound, technically useful form exists.

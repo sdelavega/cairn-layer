@@ -7,7 +7,7 @@ A planned compatibility layer for running macOS GUI applications on POSIX system
 ## What it is
 
 - A reimplementation of the macOS userland an app expects: loader, system libraries, Objective-C and Swift runtimes, Foundation, AppKit, SwiftUI, and the graphics and text stack underneath them.
-- Library-level translation, in process. There is no kernel emulation of any kind: no kernel module, no syscall interception, no server process standing in for XNU.
+- Translation, not emulation. Darwin and Mach interfaces are translated onto host facilities in user space. Nothing virtualizes or imitates the macOS kernel: no XNU code, no kernel module, no syscall interception.
 - Swift is first-class. Swift binaries are targeted from the first phase.
 - Not a CPU emulator. A binary runs only on a host of the same architecture. x86_64 is the first target; arm64 has known ABI and platform differences that are not yet investigated.
 - Not a VM. The project does not ship Apple binaries.
@@ -21,7 +21,7 @@ A planned compatibility layer for running macOS GUI applications on POSIX system
 - App Store binaries and anything FairPlay-encrypted. Permanently out, not deferred.
 - CPU translation (running arm64 slices on x86_64 or the reverse).
 - macOS releases after 26.
-- Apps that depend on raw Mach messaging between processes, which includes Chromium-based apps such as Electron. A consequence of having no kernel emulation.
+- Debuggers and other tools that need control over another process's tasks, threads, or memory.
 - High-performance Metal and games, full private-framework coverage, kernel and system extensions. Deferred, possibly forever.
 
 ## Prior art
@@ -36,6 +36,6 @@ Darling, maloader, GNUstep, Cocotron, Wine, and the open-source Swift and Apple 
 
 ## License
 
-**Not yet chosen, which means nothing here is licensed for reuse yet.** No code will be accepted until a LICENSE file exists. The constraints on the choice are in [LEGAL.md](docs/LEGAL.md#licensing).
+LGPL-3.0-or-later. See [COPYING.LESSER](COPYING.LESSER) and [COPYING](COPYING). Imported third-party components keep their own licenses. The reasoning is in [LEGAL.md](docs/LEGAL.md#licensing).
 
 Mac and macOS are trademarks of Apple Inc. This project is not affiliated with or endorsed by Apple.

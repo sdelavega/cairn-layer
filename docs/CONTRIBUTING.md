@@ -4,13 +4,14 @@ Read [PLAN.md](PLAN.md) and [LEGAL.md](LEGAL.md) first. The legal rules are not 
 
 ## Where the project is
 
-Phase 0. There is no code, no build system, no license, and no test harness yet. **Code contributions cannot be accepted until a LICENSE file exists.**
+Phase 0. There is no code, no build system, and no test harness yet. Contributions are licensed LGPL-3.0-or-later.
 
 ## What is useful right now
 
 - **App census entries.** Pick a Mac-only app distributed outside the App Store and record which frameworks and symbols it imports and what UI stack it uses. Do not attach the app binary.
 - **Prior-art survey.** What existing projects (see PLAN.md) learned about in-process translation, and which of their code is reusable under which license.
 - **Loader spike.** Get a C "hello world" Mach-O running on Linux with no kernel component.
+- **Mach translation design.** A written proposal for mapping Mach ports and messages onto host IPC, including how port rights move between processes.
 - **Conformance tests.** Small programs that exercise public API and assert on observable behavior, verified on real macOS 26.
 - **Review of these documents**, especially by people with legal, Swift runtime, GNUstep, Darling, or Wine experience.
 
