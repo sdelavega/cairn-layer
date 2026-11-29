@@ -2,7 +2,7 @@
 
 A planned compatibility layer for running macOS GUI applications on POSIX systems, Linux first, by reimplementing the libraries and frameworks they depend on. The target is one fixed release: macOS 26 (Tahoe), the last release that supports Intel Macs.
 
-**Status: planning only. There is no code and nothing runs.** The documents here define scope, legal posture, and the questions that must be answered before framework code is written. See the [plan](docs/PLAN.md) for what has to be true for this to work, and what is still undecided.
+**Status: a statement of intent. There is no code, no schedule, and nothing runs.** The documents here define scope, legal posture, and the questions that must be answered before framework code is written. See the [plan](docs/PLAN.md) for what has to be true for this to work, and what is still undecided.
 
 ## Who it is for
 

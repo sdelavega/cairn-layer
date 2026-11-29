@@ -19,7 +19,7 @@ The maintainer does not intend to hold this role long-term. Once Phase 1 exits:
 - Contributors keep their copyright and certify each commit under the Developer Certificate of Origin. There is no contributor license agreement.
 - The consequence is that license terms cannot later change without every contributor's consent. So any question that might require adding a permission to the license is settled first: **no outside code is merged until the question of linking LGPL frameworks against an APSL-licensed runtime (LEGAL.md) has a legal answer.** Documentation, census data, and tests as source are not affected.
 
-## Before any public announcement
+## Before promoting the project
 
 - Adopt a standard code of conduct, with a working contact address.
 - Search for name and trademark conflicts on "Cairn Layer".

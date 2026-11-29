@@ -205,7 +205,7 @@ Phases end on exit criteria, not dates.
 
 No framework code. The spikes are throwaway and are ordered to retire the largest unknowns first: the host boundary, the Swift runtime on a translated libSystem, and Mach translation. Graphics is hard but understood, and comes later.
 
-**Time box:** to be set by the maintainer before work starts. If it expires with exit criteria unmet, stop and reassess instead of drifting.
+**No schedule.** There is no timeline and no one committed to the work yet. This plan is a statement of intent: it exists so the idea is written down precisely enough for others to judge, correct, or pick up.
 
 Exit when all of these exist:
 
@@ -249,7 +249,6 @@ SwiftUI depth, wider app coverage, performance, packaging, a second host port.
 6. **Hybrid mode:** whether a legally sound, technically useful form exists.
 7. **Graphics stack:** 2D renderer, text shaper, GPU API; Wayland or X11 first.
 8. **Exact reference version.**
-9. **Phase 0 time box.**
 
 ---
 
@@ -259,4 +258,4 @@ SwiftUI depth, wider app coverage, performance, packaging, a second host port.
 - Every PR carries the attestation in CONTRIBUTING.md.
 - The design rules in section 1 are not up for debate inside this project.
 - Decision-making is described in GOVERNANCE.md.
-- No public announcement or broad recruiting before Phase 1 exits.
+- These documents are public on purpose; stating the idea is the point. What the project will not do before Phase 1 exits is promise working software or recruit on the strength of it.
