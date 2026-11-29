@@ -42,6 +42,8 @@ The project does not distribute:
 - Apple frameworks, libraries, or any other Apple binaries.
 - Apple fonts (including San Francisco), SF Symbols, system images, sounds, or localized system strings. Substitutes must be independently created or openly licensed.
 - Third-party application binaries. Test fixtures are self-written apps or open-source apps built from source.
+- Binaries built with Apple's toolchain, including the project's own tests. They can contain Apple's inlined SDK code and runtime support libraries. Tests are kept as source and built in CI.
+- Imitations of Apple's artwork or visual design. The layer has its own theme.
 
 ## FairPlay and App Store binaries
 
@@ -52,6 +54,14 @@ Out of scope permanently. The project does not implement, distribute, or link to
 The layer does not enforce Apple's platform policy: unsigned and ad-hoc signed apps run, and hardened-runtime restrictions are not applied. That is a policy choice about a foreign host, comparable to running with Gatekeeper disabled.
 
 The layer does not lie to applications. When an app asks whether a signature is valid or what entitlements a binary has, the answer is computed from the actual binary. Returning unconditional success would defeat apps' own tamper and license checks, which conflicts with the purpose stated above.
+
+## Machine identity
+
+Applications ask for hardware identifiers. The layer generates synthetic ones per installation. They are never copied from, or formatted to pass as, a real Apple device.
+
+## Applications' own licenses
+
+Some Mac applications are licensed for use on Apple hardware only. Whether a given application may be run under the layer is between its user and its vendor. The project gives no assurance either way and does not help bypass license enforcement.
 
 ## Hybrid mode
 

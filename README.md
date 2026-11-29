@@ -4,6 +4,10 @@ A planned compatibility layer for running macOS GUI applications on POSIX system
 
 **Status: planning only. There is no code and nothing runs.** The documents here define scope, legal posture, and the questions that must be answered before framework code is written. See the [plan](docs/PLAN.md) for what has to be true for this to work, and what is still undecided.
 
+## Who it is for
+
+People who want to run Mac-only applications without switching to a Mac, in the same spirit as people who run Windows applications under Wine.
+
 ## What it is
 
 - A reimplementation of the macOS userland an app expects: loader, system libraries, Objective-C and Swift runtimes, Foundation, AppKit, SwiftUI, and the graphics and text stack underneath them.
@@ -33,6 +37,7 @@ Darling, maloader, GNUstep, Cocotron, Wine, and the open-source Swift and Apple 
 - [Project Plan](docs/PLAN.md): the bet, the risks, architecture, roadmap with exit criteria, open decisions.
 - [Legal Posture](docs/LEGAL.md): what contributors may and may not use as sources. Not legal advice.
 - [Contributing](docs/CONTRIBUTING.md): what can usefully be contributed today.
+- [Security](SECURITY.md): what the layer does and does not protect against.
 
 ## License
 

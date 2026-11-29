@@ -13,12 +13,22 @@ These are fixed. Everything else in this plan follows from them.
 3. **Swift is first-class.** Swift binaries are a Phase 1 target, not a later addition, and SwiftUI is on the roadmap as its own track.
 4. **Independent of Darling.** Cairn Layer does not build on Darling's architecture or follow its direction. Darling is prior art to learn from and, file by file, a possible source of code where that code is useful and its license fits. The same goes for every other project in section 3.
 5. **One fixed release.** macOS 26, pinned to an exact 26.x version.
+6. **Two worlds, one boundary.** A process contains Mach-O code built for the Darwin ABI and host libraries built for the host's. They never call each other directly. Every crossing goes through a defined boundary inside the layer's own libraries (section 7).
 
 ---
 
-## 2. The bet
+## 2. The goal and the bet
 
-Wine works partly because Win32 is a stable contract. macOS frameworks change every year. The bet is that pinning to one release, and to apps distributed outside the App Store, makes the problem finite enough to finish a useful subset.
+**Who it is for.** The same people Wine is for. Wine's users could buy a Windows machine, usually for less than the alternative, and choose not to: they want to stay on the system they picked and still run a few applications that were never ported to it. Cairn Layer is for people who feel that way about the Mac. The competition is therefore not a cheaper Mac. It is doing without the app.
+
+Two consequences:
+
+- App priority follows demand. What matters is which Mac-only apps people on other systems actually want, not which are easiest to support.
+- Integration with the host desktop matters as much as fidelity. These users chose their system and do not want a Mac desktop inside it.
+
+One caution about the comparison: Wine's audience is large because a great deal of must-have software is Windows-only. The Mac-only catalog is smaller, and much of it is sold through the App Store or leans on Metal, both outside scope. Whether enough wanted apps remain is a question for the census.
+
+**The bet.** Wine works partly because Win32 is a stable contract. macOS frameworks change every year. The bet is that pinning to one release, and to apps distributed outside the App Store, makes the problem finite enough to finish a useful subset.
 
 "Finite" is not "tractable". For the bet to pay off, these have to be true:
 
@@ -100,9 +110,11 @@ Swift on macOS is ABI-stable: apps do not bundle the runtime, they link the syst
 - **Services.** XPC, LaunchServices, preferences, pasteboard, notifications, Keychain, URL loading and TLS.
 - **WebKit.** Many apps embed `WKWebView`.
 - **Metal.** Deferring it excludes more than games.
-- **System fonts and symbols.** Apps assume San Francisco and SF Symbols exist. Neither can be redistributed.
+- **System fonts and symbols.** Apps assume San Francisco and SF Symbols exist. Neither can be redistributed, and no metric-compatible substitutes exist today. Until they do, text will truncate and layouts will shift.
+- **Apple's current look.** Apps built for macOS 26 pick up the system's visual style automatically. The goal is compatible behavior and layout with an original theme, not a pixel-identical copy. That is both cheaper and legally safer.
+- **Machine identity.** Apps ask for model, serial number, hardware UUID, and OS build, often for licensing.
 - **Text input, accessibility, printing, audio, video.**
-- **Private APIs.** Real apps call them. How their behavior may be learned is a legal question (section 10).
+- **Private APIs.** Real apps call them. How their behavior may be learned is a legal question (section 11).
 
 Which of these matter most is an empirical question for the Phase 0 census.
 
@@ -110,17 +122,32 @@ Which of these matter most is an empirical question for the Phase 0 census.
 
 ## 7. Architecture sketch
 
+### The host boundary
+
+This is the largest unproven part of the design. Mach-O code uses Cairn Layer's libSystem; the host's windowing, GPU, font, and audio libraries use the host libc. Sharing one process raises questions that must be settled before anything is built on top:
+
+- Two allocators. Memory allocated on one side must never be freed on the other.
+- Two thread-local storage schemes, and on x86_64 two thread registers to keep valid at once.
+- Threads. A thread started by Darwin-side code must also be a valid host thread before it may enter a host library, and the reverse for callbacks.
+- Signals, `fork`, and `errno`, each of which both sides believe they own.
+
+The rule (design rule 6): only the layer's own libraries cross, through a narrow, audited set of entry points that switch whatever state needs switching. Wine's separation of Windows-side and Unix-side code is the model to study. If the boundary proves unworkable in process, the fallback is to move host-facing work such as rendering into a helper process, which is costly for graphics.
+
+### Layers
+
 1. **Loader.** An ordinary host executable that maps Mach-O images, applies fixups, sets up thread-local storage, and registers Objective-C and Swift metadata. Provides the dyld API. Port Apple's dyld or write a new one: open decision.
 2. **libSystem.** Implemented on the host's POSIX libc, translating Darwin's types and constants. Non-POSIX needs (thread register setup, kqueue, low-level waiting) go through the host-port layer.
 3. **Mach translation layer.** Ports, messages, and local Mach calls over host IPC, with a per-session broker for service lookup (section 4).
 4. **Language runtimes.** Objective-C runtime with Apple's ABI; Swift runtime, standard library, and concurrency; libdispatch.
 5. **Foundation.** CoreFoundation, Objective-C Foundation, Swift Foundation and the bridging between them.
 6. **Services, by API and not by daemon.** XPC over host IPC with helpers spawned directly. Preferences as files. Pasteboard mapped to the host clipboard. LaunchServices mapped to host desktop conventions. Keychain mapped to the host secret store.
-7. **Graphics and text.** Core Graphics, Core Text, Core Animation over host libraries, with a compositor presenting to the host windowing system.
+7. **Graphics and text.** Core Graphics, Core Text, Core Animation over host libraries, with a compositor presenting to the host windowing system. The 2D renderer, text shaper, and GPU API are not chosen. No mature implementation of Metal on a portable GPU API is known to exist to borrow from, so the Metal deferral is larger than it looks.
 8. **AppKit.**
 9. **SwiftUI and the Swift-only frameworks.**
 10. **Code signing and entitlements.** Parse and verify for real, answer queries truthfully, enforce nothing. A blanket "valid" would defeat apps' own integrity checks, and invented data produces undebuggable failures.
-11. **Prefix.** An isolated macOS-like filesystem layout per installation.
+11. **Prefix.** An isolated macOS-like filesystem layout per installation. A prefix is an organizational convenience, not a sandbox (see SECURITY.md).
+12. **Machine identity.** Each prefix gets stable, synthetic identifiers (serial, hardware UUID, model) that are consistent across calls and recognizably not Apple's. This is the one place the layer must make up an answer; it does so once, openly, and never imitates a real device.
+13. **Tracing and debugging.** Per-subsystem trace channels in every library, and enough loader support for a host debugger to see Mach-O images and symbols. Without these nobody can diagnose a failing app, so they are part of Phase 1, not tooling for later.
 
 x86_64 first. Darwin's arm64 ABI differs from the usual POSIX one in ways that have not been investigated (thread-local storage register, variadic calls, page size, pointer authentication).
 
@@ -132,9 +159,12 @@ Correct behavior is defined by a conformance test suite: small programs that exe
 
 - Every test must pass on real macOS 26 first. Hosted macOS CI runners are Apple hardware and can serve as the reference.
 - The same test binary then runs under Cairn Layer.
+- Tests live in the repository as source and are built in CI. Binaries built with Apple's toolchain can contain Apple's code and are not committed or redistributed.
 - A behavior claim without a test that passes on real macOS is not accepted as a reason for an implementation.
 
 The suite doubles as the project's clean-room record.
+
+**Measuring progress.** Two numbers, published: the conformance pass rate, and the share of symbols imported by census apps that are implemented (not merely present).
 
 ---
 
@@ -155,12 +185,17 @@ Phases end on exit criteria, not dates.
 
 ### Phase 0: Evidence and decisions
 
-No framework code. Exit when all of these exist:
+No framework code. The spikes are throwaway and are ordered to retire the largest unknowns first: the host boundary, the Swift runtime on a translated libSystem, and Mach translation. Graphics is hard but understood, and comes later.
+
+**Time box:** to be set by the maintainer before work starts. If it expires with exit criteria unmet, stop and reassess instead of drifting.
+
+Exit when all of these exist:
 
 - **Legal questions in section 11 answered**, with input from counsel or a software freedom organization.
 - **Prior-art survey** of the projects in section 3: what went wrong for in-process translation before, and which code is reusable under which license.
-- **App census.** At least 30 Mac-only, non-App Store apps. For each: linked frameworks, imported symbols, UI stack (Objective-C AppKit, Swift with AppKit, SwiftUI, Catalyst, Electron, other), and direct Mach usage. Output: 3 to 5 milestone apps and a ranked list of frameworks and symbols.
+- **App census.** At least 30 Mac-only, non-App Store apps. For each: linked frameworks, imported symbols, UI stack (Objective-C AppKit, Swift with AppKit, SwiftUI, Catalyst, Electron, other), and direct Mach usage. Candidates come from demand: what people on other systems ask for. Output: 3 to 5 milestone apps and a ranked list of frameworks and symbols.
 - **Loader spike.** A C "hello world" Mach-O built by Apple's toolchain runs on Linux through a throwaway loader and libSystem shim, with no kernel component.
+- **Boundary spike.** The same program opens a host window through a host library from Mach-O code, with threads on both sides, and a written boundary design comes out of it.
 - **Mach translation design document**, covering port rights across processes, the broker's responsibilities, and the limits in section 4.
 - **Toolchain spike.** The open-source Swift runtime built for the Darwin ABI on Linux, or a written account of why it cannot be.
 - **Reference environment pinned** to an exact 26.x, with one conformance test running on real macOS in CI.
@@ -169,7 +204,7 @@ No framework code. Exit when all of these exist:
 
 ### Phase 1: Command-line programs, Objective-C and Swift
 
-Exit when unmodified binaries built with Xcode for macOS 26 run on x86_64 Linux and pass conformance tests covering: C and POSIX basics; Objective-C with Foundation; Swift with the standard library, concurrency, Dispatch, and Foundation.
+Exit when unmodified binaries built with Xcode for macOS 26 run on x86_64 Linux and pass conformance tests covering: C and POSIX basics; Objective-C with Foundation; Swift with the standard library, concurrency, Dispatch, and Foundation. Trace channels work, and a host debugger can show a symbolized backtrace through Mach-O frames.
 
 ### Phase 2: First window
 
@@ -193,8 +228,11 @@ SwiftUI depth, wider app coverage, performance, packaging, a second host port.
 4. **Objective-C runtime:** port Apple's (APSL) or write one.
 5. **Loader:** port Apple's dyld (APSL) or write one.
 6. **Hybrid mode:** whether a legally sound, technically useful form exists.
-7. **Wayland or X11 first.**
+7. **Graphics stack:** 2D renderer, text shaper, GPU API; Wayland or X11 first.
 8. **Exact reference version.**
+9. **Phase 0 time box.**
+
+Still under discussion, and deliberately not settled in this draft: the project's own SDK, build system, and implementation languages; how long the freeze on macOS 26 holds and when arm64 is investigated; governance.
 
 ---
 

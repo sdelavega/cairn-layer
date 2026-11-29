@@ -28,7 +28,8 @@ Framework implementations, stubs, and host-integration code are not useful yet. 
 
 - Behavior claims need a conformance test that passes on real macOS 26. "The documentation says" is a starting point, not evidence.
 - Match the macOS 26 reference, including its quirks. No speculative improvements.
-- A shim reports the truth or returns a documented error. It never invents a plausible answer.
+- A shim reports the truth or returns a documented error. It never invents a plausible answer. The single exception is per-prefix machine identity, defined in PLAN.md.
+- Darwin-side code never calls host libraries directly. Crossings go through the host boundary only.
 - The design rules in PLAN.md section 1 are not up for debate.
 
 Questions? Open an issue.
