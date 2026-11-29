@@ -1,14 +1,16 @@
 # Cairn Layer
 
-A planned compatibility layer for running macOS GUI applications on Linux by reimplementing the frameworks and system services they depend on. The target is one fixed release: macOS 26 (Tahoe), the last release that supports Intel Macs.
+A planned compatibility layer for running macOS GUI applications on POSIX systems, Linux first, by reimplementing the libraries and frameworks they depend on. The target is one fixed release: macOS 26 (Tahoe), the last release that supports Intel Macs.
 
 **Status: planning only. There is no code and nothing runs.** The documents here define scope, legal posture, and the questions that must be answered before framework code is written. See the [plan](docs/PLAN.md) for what has to be true for this to work, and what is still undecided.
 
 ## What it is
 
-- A reimplementation of the macOS userland an app expects: loader, system libraries, AppKit, and the graphics and text stack underneath it.
-- Not a CPU emulator. A binary runs only on a host of the same architecture (an x86_64 slice on x86_64 Linux, an arm64 slice on aarch64 Linux). x86_64 is the first target; arm64 has known ABI and platform differences that are not yet investigated.
-- Not a VM, and not a way to run Apple's own frameworks. The project does not ship or load Apple binaries.
+- A reimplementation of the macOS userland an app expects: loader, system libraries, Objective-C and Swift runtimes, Foundation, AppKit, SwiftUI, and the graphics and text stack underneath them.
+- Library-level translation, in process. There is no kernel emulation of any kind: no kernel module, no syscall interception, no server process standing in for XNU.
+- Swift is first-class. Swift binaries are targeted from the first phase.
+- Not a CPU emulator. A binary runs only on a host of the same architecture. x86_64 is the first target; arm64 has known ABI and platform differences that are not yet investigated.
+- Not a VM. The project does not ship Apple binaries.
 
 ## Scope
 
@@ -19,12 +21,12 @@ A planned compatibility layer for running macOS GUI applications on Linux by rei
 - App Store binaries and anything FairPlay-encrypted. Permanently out, not deferred.
 - CPU translation (running arm64 slices on x86_64 or the reverse).
 - macOS releases after 26.
+- Apps that depend on raw Mach messaging between processes, which includes Chromium-based apps such as Electron. A consequence of having no kernel emulation.
 - High-performance Metal and games, full private-framework coverage, kernel and system extensions. Deferred, possibly forever.
-- Hosts other than Linux, for now.
 
-## Relationship to Darling
+## Prior art
 
-[Darling](https://www.darlinghq.org/) already has a Mach-O loader, a userspace kernel server, and partial framework implementations. Cairn Layer does not intend to rebuild those. Whether it is a fork, a downstream, or a set of upstream contributions to Darling is the first open decision in the plan, and it constrains the license.
+Darling, maloader, GNUstep, Cocotron, Wine, and the open-source Swift and Apple releases are all relevant. Cairn Layer is independent of all of them: it follows none of their architectures or goals, and reuses code only file by file where the code is useful and the license fits. See the plan.
 
 ## Documents
 

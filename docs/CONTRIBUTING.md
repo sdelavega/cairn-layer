@@ -9,9 +9,10 @@ Phase 0. There is no code, no build system, no license, and no test harness yet.
 ## What is useful right now
 
 - **App census entries.** Pick a Mac-only app distributed outside the App Store and record which frameworks and symbols it imports and what UI stack it uses. Do not attach the app binary.
-- **Baseline spike.** Build a minimal AppKit app with the macOS 26 SDK, run it under current Darling, and write up where it fails.
+- **Prior-art survey.** What existing projects (see PLAN.md) learned about in-process translation, and which of their code is reusable under which license.
+- **Loader spike.** Get a C "hello world" Mach-O running on Linux with no kernel component.
 - **Conformance tests.** Small programs that exercise public API and assert on observable behavior, verified on real macOS 26.
-- **Review of these documents**, especially by people with legal, Darling, GNUstep, or Wine experience.
+- **Review of these documents**, especially by people with legal, Swift runtime, GNUstep, Darling, or Wine experience.
 
 Framework implementations, stubs, and host-integration code are not useful yet. There is nowhere to put them and no way to test them.
 
@@ -27,6 +28,6 @@ Framework implementations, stubs, and host-integration code are not useful yet. 
 - Behavior claims need a conformance test that passes on real macOS 26. "The documentation says" is a starting point, not evidence.
 - Match the macOS 26 reference, including its quirks. No speculative improvements.
 - A shim reports the truth or returns a documented error. It never invents a plausible answer.
-- The fixed macOS 26 target is not up for debate.
+- The design rules in PLAN.md section 1 are not up for debate.
 
 Questions? Open an issue.

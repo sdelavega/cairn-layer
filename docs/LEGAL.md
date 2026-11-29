@@ -20,6 +20,8 @@ The project exists to let independently created applications interoperate with a
 
 **Open question: SDK headers.** The macOS SDK is distributed under Apple's Xcode and SDK license agreement, which limits what it may be used for. Until this is reviewed, the working rule is: headers may be consulted for API facts (names, types, constant values, signatures). No header text, comments, inline function bodies, or macro bodies may be copied into the repository. The project writes its own headers.
 
+**Open question: Swift interface files.** The same question, sharper. Matching a Swift module's ABI means reproducing its declarations exactly, and Apple's interface files also contain the bodies of inlinable functions, which are Apple's code. Working rule: declarations may be consulted as API facts; no body is ever copied or paraphrased.
+
 **Open question: names from Apple binaries.** Whether exported symbol tables and Objective-C metadata of Apple's own binaries may be consulted (names only, no code) is undecided. Until it is, do not use them.
 
 **May not be used:**
@@ -27,6 +29,7 @@ The project exists to let independently created applications interoperate with a
 - Disassembly or decompilation of Apple binaries, or notes derived from it.
 - Leaked, confidential, or NDA-covered Apple material, including source available only under restricted terms (for example corecrypto).
 - Knowledge gained from access to Apple's proprietary source.
+- Third-party reimplementations that were themselves produced by reverse-engineering Apple binaries, whatever their license. An open license on the result does not clean the method.
 
 ## Contributor eligibility
 
@@ -52,19 +55,38 @@ The layer does not lie to applications. When an app asks whether a signature is 
 
 ## Hybrid mode
 
-An earlier draft allowed a "hybrid" mode that loads frameworks from a user's own macOS installation. **This is out of scope.** Apple's macOS license restricts the OS to Apple-branded hardware, so "it is the user's copy" does not settle the question. It also blurs the line this document depends on: developers debugging against real Apple frameworks inside the layer is a contamination path. It may be revisited only with legal review.
+Hybrid means loading Apple's own framework binaries from a macOS installation the user supplies. It is undecided: not built, not ruled out. If it is ever built, all of these hold:
+
+- The project never distributes, downloads, or extracts Apple binaries. The user supplies them.
+- It is off by default, and nothing the project ships depends on it.
+- Contributors do not use it to study Apple's implementation. Observing a real framework's internals through the layer counts as disassembly under the Sources rules.
+- It is not merged until counsel has reviewed the specific design.
+
+"It is the user's copy" does not settle the question on its own. Apple's macOS license limits the software to Apple-branded hardware, so on an ordinary PC the user would be outside their license and the project would be helping. The narrow case that looks defensible is a user running the layer on their own Mac under another operating system. Whether that holds, and whether jurisdictions with statutory interoperability rights widen it, is for a lawyer.
+
+PLAN.md explains why hybrid is also of limited technical use.
 
 ## Licensing
 
 No license has been chosen. Until one is, nothing in this repository is licensed for reuse and no code contributions will be accepted.
 
-Constraints on the choice:
+**Facts that constrain the choice**
 
-- **Darling is GPLv3.** Anything derived from Darling's own code carries that license. "License to be determined" is only true for code written from scratch.
-- **Proprietary apps will link against these libraries.** A plain GPL framework library raises the question of whether the apps it loads are affected. Wine and GNUstep use the LGPL for this reason. LGPL-2.1-or-later code can be combined into a GPLv3 work, so it remains usable alongside Darling.
-- **APSL 2.0 is not GPL-compatible** according to the FSF. Apple open-source components under APSL must stay separate, unmodified-license components. They cannot be merged into GPL or LGPL files. Apache-2.0 components (Swift, libdispatch) are compatible with GPLv3 but not GPLv2.
+- Proprietary applications will be loaded against these libraries at run time. That is the project's purpose.
+- An Objective-C runtime with Apple's ABI is required. If Apple's is ported, an APSL 2.0 component sits in every process. The FSF considers APSL 2.0 incompatible with the GPL.
+- The Swift runtime and libdispatch are Apache-2.0. That is compatible with version 3 of the GPL and LGPL, and not with version 2.
+- GNUstep's libraries are LGPL and Cocotron is MIT. Both can be drawn on under any option below.
+- Darling is GPLv3. A file taken from Darling stays GPLv3, and so does any library it is compiled into. Under an LGPL or MPL project license that would create GPLv3 islands, so reuse from Darling is cheap only under the GPLv3 options.
 
-Recommendation: LGPL-2.1-or-later for original code, per-component licenses recorded for everything imported.
+**Options**
+
+1. **GPL-3.0-or-later, plain.** Strongest copyleft. Its extra reach over the LGPL is into programs that link the libraries, which here means the proprietary apps and the APSL runtime. Either that reach does not apply (the apps were written against Apple's interfaces, and users combine them privately), in which case it adds nothing, or it does, in which case anyone distributing the layer together with an app, or with an APSL runtime, has a problem. It gains nothing and leaves a permanent doubt.
+2. **GPL-3.0-or-later with a written linking exception** covering applications that use the layer through macOS-compatible interfaces and covering APSL-licensed components. Workable, and keeps the GPL name. The exception has to be drafted carefully, by counsel, and custom exceptions are read with suspicion by distributors.
+3. **LGPL-3.0-or-later.** This is GPLv3 plus a standard, well-understood exception for programs that use the library. Changes to the layer itself must still be published, which is the protection that matters. Wine moved to the LGPL for this reason: to stop closed forks without restricting the applications it runs.
+
+MPL-2.0 would also work and is simpler to comply with, but its copyleft is per file, so a closed fork could add proprietary files alongside.
+
+**Recommendation:** LGPL-3.0-or-later for original code, with per-component licenses recorded for everything imported. If full GPL is preferred, use option 2, not option 1.
 
 ## Contributor certification
 
