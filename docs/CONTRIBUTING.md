@@ -1,35 +1,32 @@
 # Contributing to Cairn Layer
 
-Cairn Layer is a macOS-on-POSIX compatibility layer focused on macOS 26 Tahoe GUI apps that are not App Store / FairPlay-encrypted. Contributions are welcome if they stay inside the project’s scope and clean-room rules.
+Read [PLAN.md](PLAN.md) and [LEGAL.md](LEGAL.md) first. The legal rules are not optional, and some of them restrict who may work on what.
 
-## Before You Start
+## Where the project is
 
-- Read [PLAN.md](PLAN.md) and [LEGAL.md](LEGAL.md).
-- The fixed macOS 26 target is non-negotiable for core work.
-- Do not introduce proprietary Apple code, FairPlay decryption, or material obtained under restrictive EULAs.
+Phase 0. There is no code, no build system, no license, and no test harness yet. **Code contributions cannot be accepted until a LICENSE file exists.**
 
-## How to Contribute
+## What is useful right now
 
-1. Open an issue describing the problem or proposed work. Include a test case or behavioral note when possible.
-2. For larger changes, discuss the approach first.
-3. Submit a pull request that:
-   - Follows the clean-room rules in LEGAL.md.
-   - Includes a clean-room attestation in the PR description (e.g. “I have not used proprietary Apple source or decompiled output for this change”).
-   - Contains tests or a clear manual test plan.
-   - Documents any new public interface or behavioral expectation at the macOS 26 level.
+- **App census entries.** Pick a Mac-only app distributed outside the App Store and record which frameworks and symbols it imports and what UI stack it uses. Do not attach the app binary.
+- **Baseline spike.** Build a minimal AppKit app with the macOS 26 SDK, run it under current Darling, and write up where it fails.
+- **Conformance tests.** Small programs that exercise public API and assert on observable behavior, verified on real macOS 26.
+- **Review of these documents**, especially by people with legal, Darling, GNUstep, or Wine experience.
 
-## Good First Areas
+Framework implementations, stubs, and host-integration code are not useful yet. There is nowhere to put them and no way to test them.
 
-- Test apps written against the macOS 26 SDK.
-- Stubs or reimplementations of specific AppKit classes or methods needed by a real app.
-- Compatibility database entries.
-- Documentation improvements.
-- Host-integration pieces (clipboard, window management, etc.).
+## Process
 
-## Code Style and Process
+1. Open an issue before starting anything larger than a typo fix.
+2. Keep each pull request to one topic.
+3. Sign off every commit (`git commit -s`), certifying the [Developer Certificate of Origin](https://developercertificate.org/).
+4. Fill in the pull request template, including the clean-room attestation and AI disclosure.
 
-- Keep changes focused.
-- Prefer behavior that matches the macOS 26 reference over speculative improvements.
-- AI-assisted code is acceptable when you can explain and justify it and it meets the clean-room rules.
+## Rules that will apply to code
+
+- Behavior claims need a conformance test that passes on real macOS 26. "The documentation says" is a starting point, not evidence.
+- Match the macOS 26 reference, including its quirks. No speculative improvements.
+- A shim reports the truth or returns a documented error. It never invents a plausible answer.
+- The fixed macOS 26 target is not up for debate.
 
 Questions? Open an issue.
