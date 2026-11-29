@@ -24,6 +24,7 @@ People who want to run Mac-only applications without switching to a Mac, in the 
 
 - App Store binaries and anything FairPlay-encrypted. Permanently out, not deferred.
 - CPU translation (running arm64 slices on x86_64 or the reverse).
+- An SDK. Nobody builds against the layer; apps are built on macOS with Apple's tools and run here unmodified.
 - macOS releases after 26.
 - Debuggers and other tools that need control over another process's tasks, threads, or memory.
 - High-performance Metal and games, full private-framework coverage, kernel and system extensions. Deferred, possibly forever.

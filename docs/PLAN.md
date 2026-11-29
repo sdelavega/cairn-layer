@@ -94,7 +94,7 @@ Swift on macOS is ABI-stable: apps do not bundle the runtime, they link the syst
 **What is hard**
 
 - On macOS, Swift is built with Objective-C interop. Swift classes are Objective-C classes. The Swift runtime therefore needs an Objective-C runtime that implements Apple's ABI. Apple's is APSL-licensed and assumes Darwin; the alternative is writing one.
-- The open Swift libraries must be built for the Darwin ABI but against Cairn Layer's own SDK, on a non-Apple host. That toolchain setup is unproven and is a Phase 0 item.
+- The open Swift libraries must be built for the Darwin ABI on a non-Apple host, against the layer's internal headers (section 7) instead of Apple's SDK. That toolchain setup is unproven and is a Phase 0 item.
 - A Swift framework's ABI is far wider than an Objective-C one: mangled symbols for every declaration, type metadata, witness tables, resilient layouts. Code marked inlinable in Apple's SDK is compiled into apps, so apps also depend on symbols that are not part of the documented API.
 - Swift-only frameworks (SwiftUI, Combine, Observation, SwiftData) can realistically only be reimplemented in Swift, with matching module names and declarations. So Swift is necessarily one of the project's implementation languages.
 - SwiftUI is closed, very large, and built on private infrastructure. It is the single largest item in this plan.
@@ -132,6 +132,12 @@ This is the largest unproven part of the design. Mach-O code uses Cairn Layer's 
 - Signals, `fork`, and `errno`, each of which both sides believe they own.
 
 The rule (design rule 6): only the layer's own libraries cross, through a narrow, audited set of entry points that switch whatever state needs switching. Wine's separation of Windows-side and Unix-side code is the model to study. If the boundary proves unworkable in process, the fallback is to move host-facing work such as rendering into a helper process, which is costly for graphics.
+
+### No SDK
+
+Cairn Layer does not offer an SDK. Nobody builds applications against it. Applications, and the project's own test programs, are built on macOS with Apple's tools, and the layer's job is to run the result unmodified.
+
+The layer's own libraries still have to compile against each other: its AppKit needs declarations for its Foundation, which needs them for its libSystem. Those are internal build headers and Swift modules. They are written by the project, cover only what the project's own code uses, are not installed, and carry no compatibility promise. A real SDK, one whose output also runs on macOS, is something to consider only if the layer ever becomes mature enough to deserve it.
 
 ### Layers
 
@@ -232,7 +238,7 @@ SwiftUI depth, wider app coverage, performance, packaging, a second host port.
 8. **Exact reference version.**
 9. **Phase 0 time box.**
 
-Still under discussion, and deliberately not settled in this draft: the project's own SDK, build system, and implementation languages; how long the freeze on macOS 26 holds and when arm64 is investigated; governance.
+Still under discussion, and deliberately not settled in this draft: build system and implementation languages; how long the freeze on macOS 26 holds and when arm64 is investigated; governance.
 
 ---
 
