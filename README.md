@@ -38,6 +38,7 @@ Darling, maloader, GNUstep, Cocotron, Wine, and the open-source Swift and Apple 
 - [Project Plan](docs/PLAN.md): the bet, the risks, architecture, roadmap with exit criteria, open decisions.
 - [Legal Posture](docs/LEGAL.md): what contributors may and may not use as sources. Not legal advice.
 - [Contributing](docs/CONTRIBUTING.md): what can usefully be contributed today.
+- [Governance](docs/GOVERNANCE.md): who decides, now and after the first milestone.
 - [Security](SECURITY.md): what the layer does and does not protect against.
 
 ## License

@@ -4,7 +4,7 @@ Read [PLAN.md](PLAN.md) and [LEGAL.md](LEGAL.md) first. The legal rules are not 
 
 ## Where the project is
 
-Phase 0. There is no code, no build system, and no test harness yet. Contributions are licensed LGPL-3.0-or-later.
+Phase 0. There is no code, no build system, and no test harness yet. Contributions are licensed LGPL-3.0-or-later. Outside code is not merged yet, for the reason given in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## What is useful right now
 

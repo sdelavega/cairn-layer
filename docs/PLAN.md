@@ -12,7 +12,7 @@ These are fixed. Everything else in this plan follows from them.
 2. **POSIX is the target; Linux is the first port.** Code is written against POSIX plus a small, explicit host-port layer. Anything Linux-specific lives in that layer and nowhere else.
 3. **Swift is first-class.** Swift binaries are a Phase 1 target, not a later addition, and SwiftUI is on the roadmap as its own track.
 4. **Independent of Darling.** Cairn Layer does not build on Darling's architecture or follow its direction. Darling is prior art to learn from and, file by file, a possible source of code where that code is useful and its license fits. The same goes for every other project in section 3.
-5. **One fixed release.** macOS 26, pinned to an exact 26.x version.
+5. **Stapled to macOS 26.** One release, pinned to an exact 26.x version. The project does not chase a moving target. The target may advance only when developers have broadly stopped shipping Intel builds, by an explicit decision, and in whole releases. Since every later macOS is arm64-only, advancing also means arm64 hosts; until then x86_64 is the only supported architecture.
 6. **Two worlds, one boundary.** A process contains Mach-O code built for the Darwin ABI and host libraries built for the host's. They never call each other directly. Every crossing goes through a defined boundary inside the layer's own libraries (section 7).
 
 ---
@@ -139,6 +139,18 @@ Cairn Layer does not offer an SDK. Nobody builds applications against it. Applic
 
 The layer's own libraries still have to compile against each other: its AppKit needs declarations for its Foundation, which needs them for its libSystem. Those are internal build headers and Swift modules. They are written by the project, cover only what the project's own code uses, are not installed, and carry no compatibility promise. A real SDK, one whose output also runs on macOS, is something to consider only if the layer ever becomes mature enough to deserve it.
 
+### Languages and build
+
+Memory-safe languages are preferred wherever the binary interface allows.
+
+- **Rust** for the loader, the Mach broker, the host-port layer, the host side of the boundary, and as much of libSystem and the Mach layer as practical. The loader and broker parse untrusted input and are ordinary host programs, so Rust fits them without complication.
+- **C and assembly** only where Rust cannot express the interface: C-variadic entry points such as `printf` and `open`, `setjmp`/`longjmp`, and low-level stubs. Darwin-side Rust cannot use the standard library, because it would be building the libc that library depends on, so expect `no_std` code with a dense unsafe surface at the ABI edge. The safety benefit there is real but smaller than usual.
+- **Swift** for the Swift-only frameworks, and for the Objective-C frameworks where it can produce the exact Objective-C binary interface: classes an app can subclass, with matching symbols and instance-variable layout. Recent Swift can implement a class declared in an Objective-C header, which is the intended route. Whether that is sufficient for AppKit and Foundation is unproven.
+- **Objective-C** where Swift cannot match the interface. Rust is not an option here: it can register classes at run time but cannot export the static class and instance-variable symbols that app binaries link against.
+- **CMake** drives the whole build, including the Rust and Swift parts.
+
+Cost to acknowledge: four languages and three toolchains, each cross-targeting the Darwin ABI from a non-Apple host, narrows the pool of people who can work across the stack.
+
 ### Layers
 
 1. **Loader.** An ordinary host executable that maps Mach-O images, applies fixups, sets up thread-local storage, and registers Objective-C and Swift metadata. Provides the dyld API. Port Apple's dyld or write a new one: open decision.
@@ -155,7 +167,7 @@ The layer's own libraries still have to compile against each other: its AppKit n
 12. **Machine identity.** Each prefix gets stable, synthetic identifiers (serial, hardware UUID, model) that are consistent across calls and recognizably not Apple's. This is the one place the layer must make up an answer; it does so once, openly, and never imitates a real device.
 13. **Tracing and debugging.** Per-subsystem trace channels in every library, and enough loader support for a host debugger to see Mach-O images and symbols. Without these nobody can diagnose a failing app, so they are part of Phase 1, not tooling for later.
 
-x86_64 first. Darwin's arm64 ABI differs from the usual POSIX one in ways that have not been investigated (thread-local storage register, variadic calls, page size, pointer authentication).
+x86_64 only for now (design rule 5). Designs should still avoid baking in x86 assumptions, because any later target is arm64. Darwin's arm64 ABI differs from the usual POSIX one in ways that have not been investigated (thread-local storage register, variadic calls, page size, pointer authentication).
 
 ---
 
@@ -204,6 +216,7 @@ Exit when all of these exist:
 - **Boundary spike.** The same program opens a host window through a host library from Mach-O code, with threads on both sides, and a written boundary design comes out of it.
 - **Mach translation design document**, covering port rights across processes, the broker's responsibilities, and the limits in section 4.
 - **Toolchain spike.** The open-source Swift runtime built for the Darwin ABI on Linux, or a written account of why it cannot be.
+- **Language spikes.** A Rust library built for the Darwin ABI without the standard library and loaded by the loader spike. An Objective-C class implemented in Swift that an Xcode-built test program subclasses and calls, with instance variables.
 - **Reference environment pinned** to an exact 26.x, with one conformance test running on real macOS in CI.
 
 **Rescope trigger:** if the census shows most of the catalog depends on WebKit or Metal, rewrite this plan before continuing.
@@ -238,8 +251,6 @@ SwiftUI depth, wider app coverage, performance, packaging, a second host port.
 8. **Exact reference version.**
 9. **Phase 0 time box.**
 
-Still under discussion, and deliberately not settled in this draft: build system and implementation languages; how long the freeze on macOS 26 holds and when arm64 is investigated; governance.
-
 ---
 
 ## 12. Contribution model
@@ -247,4 +258,5 @@ Still under discussion, and deliberately not settled in this draft: build system
 - The census, the prior-art survey, and conformance tests are the useful contributions during Phase 0.
 - Every PR carries the attestation in CONTRIBUTING.md.
 - The design rules in section 1 are not up for debate inside this project.
+- Decision-making is described in GOVERNANCE.md.
 - No public announcement or broad recruiting before Phase 1 exits.
